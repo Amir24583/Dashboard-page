@@ -83,7 +83,7 @@ const link = (text, url) => safeUrl(url) ? el('a', {href: url, target: '_blank',
 // Two modes. Local: server.py answers /api/*. Cloud (GitHub Pages): this page holds no data and reads
 // your private repo with the key you paste once (kept only in this browser's localStorage).
 const CLOUD = /github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('cloud');
-const REPO = window.DASH_REPO || 'Amir24583/dashboard';
+const REPO = window.DASH_REPO || 'Amir24583/Dashboard-backend';
 const localApi = async (method, path, body) => { const r = await fetch(path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}); if (!r.ok) throw new Error(await r.text()); return r.json(); };
 const ghKey = () => localStorage.getItem('dash_gh_key') || '';
 async function gh(method, path, body) {
