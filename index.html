@@ -58,7 +58,7 @@ h1{font-size:30px;letter-spacing:-.02em;font-weight:700}
 </head>
 <body>
 <canvas id="tide" aria-hidden="true"></canvas>
-<div id="art-note">Tidelines · today's water <button id="art-redo" title="Draw again">redraw</button></div>
+<div id="art-note">Tidelines · today's water · move your cursor through it <button id="art-redo" title="Draw again">reset</button></div>
 <header><h1 id="title">Dashboard</h1><span id="clock"></span><nav class="links" id="links"></nav></header>
 <main>
   <section class="kpis" id="kpis"></section>
@@ -398,65 +398,75 @@ function describeEvent(ev) {
 })();
 
 // ---------- Tidelines: the day as a current (see art/tidelines.md) ----------
-// Curl-noise flow seeded by today's date; five streams, one per life area, sized by its active
-// projects; a faint vortex sits at the present hour on a 24-hour dial. Draws ~40 s, then holds.
+// A living flow: domain-warped gradient noise that drifts over time, five ink streams (one per life
+// area, sized by its active projects), a quiet vortex at the present hour on a 24-hour dial, and your
+// cursor curling the water as you move. Same date = same water. Pauses when the tab is hidden; holds
+// still for reduced motion. Technique shared with the portfolio's "Signal Currents".
 const Tide = (() => {
-  const cv = document.getElementById('tide'); if (!cv) return {}; const cx = cv.getContext('2d');
+  const cv = document.getElementById('tide'); if (!cv) return {}; const cx = cv.getContext('2d', {alpha: false});
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, parts = [], raf = 0, frame = 0, weights = null;
-  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  let W, H, D, parts = [], raf = 0, weights = null, t = 0, mx = -1e9, my = -1e9, last = 0, R, n1, n2, n3, swirl, P, fadeFill, styles;
   const today = new Date(), daySeed = today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate();
-  let R = rng(daySeed);
-  // value noise with a seeded permutation, 3 octaves
-  let perm;
-  function seedNoise() { perm = new Uint8Array(512); const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
-  const fade = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
-  function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (i, j) => perm[(perm[(xi + i) & 255] + yi + j) & 255] / 255, u = fade(xf), v = fade(yf); return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v); }
-  const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.03 + 7.1, y * 2.03 - 3.3) * .3 + vnoise(x * 4.11 - 1.7, y * 4.11 + 9.2) * .1;
-  // palette by hour: [paper, ink for 5 areas]
-  function palette() {
-    const h = new Date().getHours(), dark = matchMedia('(prefers-color-scheme: dark)').matches;
-    const dusk = h >= 17 || h < 6, dawn = h >= 6 && h < 9;
-    if (dark) return {bg: '#121521', fade: 'rgba(18,21,33,0.035)', inks: ['#4fd1a8', '#f2b347', '#7f9cff', '#ff7a98', '#d8cfa0'], a: .22};
-    if (dusk) return {bg: '#f4ece4', fade: 'rgba(244,236,228,0.03)', inks: ['#1f8a6c', '#d0702a', '#3b57c4', '#c23b66', '#8a7440'], a: .16};
-    if (dawn) return {bg: '#f3f1ea', fade: 'rgba(243,241,234,0.03)', inks: ['#249078', '#e0952f', '#4a6ad0', '#cf4f78', '#9a8a50'], a: .15};
-    return {bg: '#f6f6f3', fade: 'rgba(246,246,243,0.03)', inks: ['#1f8a6c', '#d08a1a', '#3b5fd0', '#c4416b', '#8a7a44'], a: .15};
+  const rng = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let q = seed; q = Math.imul(q ^ (q >>> 15), q | 1); q ^= q + Math.imul(q ^ (q >>> 7), q | 61); return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+  function noise(rand) {   // seeded 2D gradient noise, about -1..1
+    const perm = new Uint8Array(512), p = [...Array(256).keys()];
+    for (let i = 255; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    const g = (h, x, y) => [x + y, -x + y, x - y, -x - y, x, -x, y, -y][h & 7], f = v => v * v * v * (v * (v * 6 - 15) + 10);
+    return (x, y) => { const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, xf = x - Math.floor(x), yf = y - Math.floor(y), u = f(xf), v = f(yf);
+      const aa = perm[perm[X] + Y], ab = perm[perm[X] + Y + 1], ba = perm[perm[X + 1] + Y], bb = perm[perm[X + 1] + Y + 1];
+      const x1 = g(aa, xf, yf) + u * (g(ba, xf - 1, yf) - g(aa, xf, yf)), x2 = g(ab, xf, yf - 1) + u * (g(bb, xf - 1, yf - 1) - g(ab, xf, yf - 1));
+      return (x1 + v * (x2 - x1)) * .7; };
   }
-  let P = palette();
-  function size() { const d = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = Math.floor(innerWidth * d); H = cv.height = Math.floor(innerHeight * d); cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; }
-  function spawn(k) { return {x: R() * W, y: R() * H, k, life: 80 + R() * 220}; }
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  function palette() {
+    const h = new Date().getHours(), dark = matchMedia('(prefers-color-scheme: dark)').matches, dusk = h >= 17 || h < 6;
+    if (dark) return {bg: '#10131d', decay: .965, inks: ['#4fd1a8', '#f2b347', '#7f9cff', '#ff7a98', '#d8cfa0'], a: .5};
+    if (dusk) return {bg: '#f4ece4', decay: .972, inks: ['#1f8a6c', '#d0702a', '#3b57c4', '#c23b66', '#8a7440'], a: .32};
+    return {bg: '#f6f6f3', decay: .972, inks: ['#1f8a6c', '#d08a1a', '#3b5fd0', '#c4416b', '#8a7a44'], a: .30};
+  }
+  function spawn(q) { q.x = q.px = R() * W; q.y = q.py = R() * H; q.age = 0; q.life = 60 + Math.floor(Math.pow(R(), .6) * 240); }
   function start() {
-    cancelAnimationFrame(raf); R = rng(daySeed); seedNoise(); P = palette(); size();
+    cancelAnimationFrame(raf); R = rng(daySeed); n1 = noise(R); n2 = noise(R); n3 = noise(R); swirl = R() * Math.PI * 2; P = palette();
+    D = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = Math.floor(innerWidth * D); H = cv.height = Math.floor(innerHeight * D);
+    cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+    const bg = rgb(P.bg); fadeFill = `rgba(${bg[0]},${bg[1]},${bg[2]},${1 - P.decay})`;
+    // two brightness levels per stream: calm water vs water that is turning hard
+    styles = P.inks.map(c => { const k = rgb(c); return [`rgba(${k},${P.a * .55})`, `rgba(${k},${P.a})`]; });
     cx.fillStyle = P.bg; cx.fillRect(0, 0, W, H);
     const w = weights || [1, 1, 1, 1, 1], tot = w.reduce((a, b) => a + b, 0) || 1;
-    const n = Math.round(Math.min(1400, W * H / 1400)); parts = [];
-    for (let i = 0; i < n; i++) { let r = R() * tot, k = 0; while (k < w.length - 1 && (r -= w[k]) > 0) k++; parts.push(spawn(k)); }
-    frame = 0; raf = requestAnimationFrame(step);
+    const n = Math.max(200, Math.min(2600, Math.round(W * H / D / D / 10000 * 7)));
+    parts = Array.from({length: n}, () => { let r = R() * tot, k = 0; while (k < w.length - 1 && (r -= w[k]) > 0) k++; const q = {k}; spawn(q); q.age = Math.floor(R() * q.life); return q; });
+    if (reduce) { for (let i = 0; i < 240; i++) step(false); return; }
+    raf = requestAnimationFrame(loop);
   }
-  function step() {
-    const sc = 1 / (Math.min(W, H) * .42), e = 1e-3, now = new Date(), ang = ((now.getHours() + now.getMinutes() / 60) / 24) * Math.PI * 2 - Math.PI / 2;
-    const vx0 = W / 2 + Math.cos(ang) * W * .34, vy0 = H / 2 + Math.sin(ang) * H * .34, vr = Math.min(W, H) * .32;
-    const steps = reduce ? 260 : 2;
-    for (let s = 0; s < steps; s++) {
-      if (frame % 5 === 0) { cx.fillStyle = P.fade; cx.fillRect(0, 0, W, H); }
-      cx.lineWidth = Math.max(1.2, W / 1000); cx.globalAlpha = P.a;
-      for (const q of parts) {
-        const nx = q.x * sc, ny = q.y * sc;
-        // curl of fbm: divergence-free, so ink circulates instead of pooling
-        let dx = (fbm(nx, ny + e) - fbm(nx, ny - e)) / (2 * e), dy = -(fbm(nx + e, ny) - fbm(nx - e, ny)) / (2 * e);
-        const ox = q.x - vx0, oy = q.y - vy0, d2 = ox * ox + oy * oy, pull = Math.exp(-d2 / (vr * vr)) * 1.6;
-        dx += -oy / vr * pull; dy += ox / vr * pull;   // the quiet vortex at "now"
-        const m = Math.hypot(dx, dy) || 1, sp = 1.25 * (W / 1400 + .4);
-        const x2 = q.x + dx / m * sp, y2 = q.y + dy / m * sp;
-        cx.strokeStyle = P.inks[q.k % P.inks.length]; cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(x2, y2); cx.stroke();
-        q.x = x2; q.y = y2;
-        if (--q.life < 0 || q.x < 0 || q.y < 0 || q.x > W || q.y > H) Object.assign(q, spawn(q.k));
-      }
-      frame++;
+  function angle(x, y) {
+    const sc = .0019 / D, wx = x + 90 * D * n3(x * sc * .5, y * sc * .5 + t * .15), wy = y + 90 * D * n3(x * sc * .5 + 31.7, y * sc * .5 - t * .15);
+    return (n1(wx * sc, wy * sc + t * .25) * .72 + n2(wx * sc * 2.3, wy * sc * 2.3 - t * .4) * .28) * Math.PI * 2.4 + swirl;
+  }
+  function step(fade = true) {
+    t += .0035;
+    if (fade) { cx.fillStyle = fadeFill; cx.fillRect(0, 0, W, H); }
+    const now = new Date(), ang = ((now.getHours() + now.getMinutes() / 60) / 24) * Math.PI * 2 - Math.PI / 2;
+    const vx0 = W / 2 + Math.cos(ang) * W * .34, vy0 = H / 2 + Math.sin(ang) * H * .34, vr2 = (Math.min(W, H) * .3) ** 2, mr2 = (150 * D) ** 2, sp = 1.15 * D;
+    const bins = styles.map(() => [[], []]);
+    for (const q of parts) {
+      let a = angle(q.x, q.y);
+      const ox = q.x - vx0, oy = q.y - vy0, vd = ox * ox + oy * oy;
+      if (vd < vr2 * 4) a = a * (1 - Math.exp(-vd / vr2) * .55) + (Math.atan2(oy, ox) + Math.PI / 2 + .35) * Math.exp(-vd / vr2) * .55;   // orbit "now"
+      const dx = q.x - mx, dy = q.y - my, d2 = dx * dx + dy * dy;
+      if (d2 < mr2) a += (1 - d2 / mr2) * 1.8;   // your cursor curls the water
+      q.px = q.x; q.py = q.y; q.x += Math.cos(a) * sp; q.y += Math.sin(a) * sp;
+      if (++q.age > q.life || q.x < -5 || q.y < -5 || q.x > W + 5 || q.y > H + 5) { spawn(q); continue; }
+      const turn = Math.abs(angle(q.x + Math.cos(a) * 6 * D, q.y + Math.sin(a) * 6 * D) - a);
+      bins[q.k % styles.length][turn > .18 ? 1 : 0].push(q);
     }
-    cx.globalAlpha = 1;
-    if (!reduce && frame < 2400 && !document.hidden) raf = requestAnimationFrame(step);
+    cx.lineWidth = 1.1 * D; cx.lineCap = 'round';
+    bins.forEach((pair, k) => pair.forEach((list, b) => { if (!list.length) return; cx.strokeStyle = styles[k][b]; cx.beginPath(); for (const q of list) { cx.moveTo(q.px, q.py); cx.lineTo(q.x, q.y); } cx.stroke(); }));
   }
+  function loop(ts) { raf = requestAnimationFrame(loop); if (document.hidden || ts - last < 30) return; last = ts; step(); }   // ~30 fps is plenty for water
+  addEventListener('pointermove', e => { mx = e.clientX * D; my = e.clientY * D; }, {passive: true});
+  addEventListener('pointerleave', () => { mx = my = -1e9; });
   addEventListener('resize', () => { clearTimeout(Tide._t); Tide._t = setTimeout(start, 300); });
   document.getElementById('art-redo')?.addEventListener('click', start);
   start();
