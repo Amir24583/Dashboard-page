@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#1d1d1b;--mute:#6b6b66;--line:#e4e3de;--accent:#2f6f5e;--ok:#2e7d4f;--warn:#b7791f;--bad:#c0392b;--chip:#efeee9}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1d1d1b;--ink:#ecebe6;--mute:#9a9992;--line:#2e2e2b;--accent:#6fbfa6;--ok:#5cc28a;--warn:#e0a84a;--bad:#ef6b5b;--chip:#272724}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 24px;padding:20px 28px 8px}
+h1{font-size:22px;margin:0;font-weight:650}#clock{color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.links a{color:var(--accent);text-decoration:none;font-size:13px;padding:3px 9px;border:1px solid var(--line);border-radius:999px}
+main{padding:8px 28px 40px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}.card h2 .sub{color:var(--mute);font-weight:400;font-size:12px;margin-left:auto}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.kpi .n{font-size:28px;font-weight:650}.kpi .l{color:var(--mute);font-size:12px}
+.w4{grid-column:span 4}.w6{grid-column:span 6}.w8{grid-column:span 8}.w12{grid-column:1/-1}
+@media (max-width:1100px){.w4,.w6,.w8{grid-column:1/-1}}
+ul.items{list-style:none;margin:0;padding:0}ul.items li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}ul.items li:first-child{border-top:0}
+li .main{flex:1;min-width:0}li .meta{color:var(--mute);font-size:12px}li.done .t{text-decoration:line-through;color:var(--mute)}
+.due{font-size:12px;white-space:nowrap;padding:1px 7px;border-radius:6px;background:var(--chip)}.due.over{background:var(--bad);color:#fff}.due.soon{background:var(--warn);color:#fff}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:7px;padding:3px 9px}
+button.x{border:0;background:none;color:var(--mute);padding:0 4px}button.x:hover{color:var(--bad)}
+input[type=checkbox]{margin-top:3px;accent-color:var(--accent)}
+form.add{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}form.add input,form.add select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);min-width:0}
+form.add input.grow{flex:1 1 160px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 8px 6px 0;border-bottom:1px solid var(--line)}td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{max-height:520px;overflow:auto}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--mute)}
+.st-active{color:var(--ok)}.st-waiting{color:var(--warn)}.st-paused,.st-done{color:var(--mute)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute)}.dot.up{background:var(--ok)}.dot.partial{background:var(--warn)}.dot.down{background:var(--bad)}
+.machines{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.mach{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.mach h3{margin:0 0 2px;font-size:14px;display:flex;align-items:center;gap:8px}
+.svc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.svc span{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--chip)}.svc .ok{color:var(--ok)}.svc .bad{color:var(--bad)}
+pre{margin:4px 0 8px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--chip);padding:8px;border-radius:7px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
+.day{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em}.day:first-child{margin-top:0}.ev{display:flex;gap:10px;padding:4px 0}.ev .tm{width:74px;flex:none;color:var(--mute);font-size:12px;padding-top:1px}.cmdname{font-size:12px;color:var(--mute)}.err{color:var(--bad);font-size:12px}
+a{color:var(--accent)}.ghgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}@media (max-width:1100px){.ghgrid{grid-template-columns:1fr}}.ci{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--chip)}.ci.success{color:var(--ok)}.ci.failure{color:var(--bad)}.areas{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.areas button{border-radius:999px;padding:5px 14px}.areas button.on{background:var(--accent);color:#fff;border-color:var(--accent)}tr.grp td{font-weight:600;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:14px}details.ag{border-top:1px solid var(--line);padding:8px 0}details.ag:first-child{border-top:0}details.ag summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}details.ag summary::-webkit-details-marker{display:none}details.ag summary b{min-width:150px}details.ag summary .meta{flex:1}details.ag[open] summary{margin-bottom:6px}.empty{color:var(--mute);font-size:13px;padding:6px 0}
+</style>
+</head>
+<body>
+<header><h1 id="title">Dashboard</h1><span id="clock"></span><nav class="links" id="links"></nav></header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <nav class="areas w12" id="areas"></nav>
+
+  <section class="card w6"><h2>Calendar <span class="sub" id="cal-sub"></span></h2><div class="scroll" style="max-height:360px"><div id="calendar"></div></div></section>
+
+  <section class="card w6"><h2>Inbox <span class="sub" id="mail-sub"></span><a id="mail-open" target="_blank" rel="noopener" style="font-size:12px">Open mail</a></h2><div class="scroll" style="max-height:360px"><ul class="items" id="mail"></ul></div></section>
+
+  <section class="card w4"><h2>Reminders <span class="sub" id="rem-sub"></span></h2><ul class="items" id="reminders"></ul>
+    <form class="add" data-kind="reminders"><input class="grow" name="text" placeholder="Remind me to…" required><input type="date" name="due"><button>Add</button></form></section>
+
+  <section class="card w4"><h2>Assignments <span class="sub" id="asg-sub"></span></h2>
+    <div class="cmdname" style="margin-bottom:2px">From Canvas <span id="canvas-sub"></span></div><div class="scroll" style="max-height:300px"><ul class="items" id="canvas"></ul></div>
+    <div class="cmdname" style="margin:10px 0 2px">Added by you</div><ul class="items" id="assignments"></ul>
+    <form class="add" data-kind="assignments"><input name="course" placeholder="Class" style="width:90px"><input class="grow" name="title" placeholder="Assignment" required><input type="date" name="due"><button>Add</button></form></section>
+
+  <section class="card w4"><h2>Waiting on you <span class="sub" id="wait-sub"></span></h2><div class="scroll"><ul class="items" id="waiting"></ul></div></section>
+
+  <section class="card w12"><h2>Projects <span class="sub" id="proj-sub">click a status to change it, click a next step to edit it</span></h2><div class="scroll" style="max-height:640px"><table><thead><tr><th>Project</th><th>Status</th><th>Where</th><th>Next step</th><th>Last activity</th><th></th></tr></thead><tbody id="projects"></tbody></table></div>
+    <form class="add" data-kind="projects"><select name="area" id="area-select"></select><input name="name" placeholder="Project" required style="width:170px"><select name="status"><option>active</option><option>waiting</option><option>paused</option><option>done</option></select><input name="where" placeholder="Where (Pi, Mac, laptop)" style="width:150px"><input class="grow" name="next" placeholder="Next step"><input name="link" placeholder="Link (optional)" style="width:200px"><button>Add</button></form></section>
+
+  <section class="card w12"><h2>GitHub <span class="sub" id="gh-sub">checking…</span><a href="https://github.com/pulls" target="_blank" rel="noopener" style="font-size:12px">Open PRs</a></h2>
+    <div class="ghgrid"><div><div class="cmdname">Open pull requests</div><ul class="items" id="gh-prs"></ul></div>
+    <div><div class="cmdname">Issues assigned to you</div><div class="scroll" style="max-height:300px"><ul class="items" id="gh-issues"></ul></div></div>
+    <div><div class="cmdname">Repos, most recent first</div><div class="scroll" style="max-height:300px"><ul class="items" id="gh-repos"></ul></div></div></div></section>
+
+  <section class="card w8"><h2>Agent tasks <span class="sub" id="agents-sub"></span></h2><div class="scroll" style="max-height:640px" id="agents"></div></section>
+
+  <section class="card w4"><h2>Recent agent runs</h2><div class="scroll"><ul class="items" id="runs"></ul></div>
+    <details style="margin-top:14px"><summary class="cmdname" style="cursor:pointer">Agent run budgets this month</summary><ul class="items" id="budgets"></ul></details></section>
+  <section class="card w12"><h2>Machines: Pi and Mac <span class="sub" id="mach-sub">checking…</span><button id="mach-refresh">Check now</button></h2><div class="machines" id="machines"></div></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const k of kids) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k))); return e; };
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+const link = (text, url) => safeUrl(url) ? el('a', {href: url, target: '_blank', rel: 'noopener'}, text) : document.createTextNode(text);
+// Two modes. Local: server.py answers /api/*. Cloud (GitHub Pages): this page holds no data and reads
+// your private repo with the key you paste once (kept only in this browser's localStorage).
+const CLOUD = /github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('cloud');
+const REPO = window.DASH_REPO || 'Amir24583/dashboard';
+const localApi = async (method, path, body) => { const r = await fetch(path, {method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}); if (!r.ok) throw new Error(await r.text()); return r.json(); };
+const ghKey = () => localStorage.getItem('dash_gh_key') || '';
+async function gh(method, path, body) {
+  const r = await fetch('https://api.github.com/' + path, {method, headers: {Authorization: 'Bearer ' + ghKey(), Accept: 'application/vnd.github+json'}, body: body ? JSON.stringify(body) : undefined});
+  if (r.status === 401) { localStorage.removeItem('dash_gh_key'); askKey('That key was refused. Paste a new one.'); throw new Error('key refused'); }
+  if (!r.ok) { const e = new Error(r.status + ' ' + path); e.status = r.status; throw e; }
+  return r.json();
+}
+const b64d = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const b64e = t => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+async function ghFile(file, ref, fallback) { try { const f = await gh('GET', `repos/${REPO}/contents/${file}?ref=${ref}`); return {data: JSON.parse(b64d(f.content)), sha: f.sha}; } catch (e) { if (e.status === 404) return {data: fallback, sha: null}; throw e; } }
+async function ghSave(file, data, sha) { return gh('PUT', `repos/${REPO}/contents/${file}`, {message: 'dashboard: update ' + file, branch: 'items', content: b64e(JSON.stringify(data, null, 2)), ...(sha ? {sha} : {})}); }
+async function cloudApi(method, path, body) {
+  if (!ghKey()) { askKey(); throw new Error('no key'); }
+  if (method === 'GET') {
+    if (path.startsWith('/api/state')) {
+      const [cfg, projects, reminders, assignments, ...agents] = await Promise.all([ghFile('config.json', 'main', {}), ghFile('projects.json', 'items', []), ghFile('reminders.json', 'items', []), ghFile('assignments.json', 'items', []),
+        ...['agents', 'waiting', 'runs', 'projects', 'usage'].map(n => ghFile(n + '.json', 'agent-data', []))]);
+      const at = {}; ['agents', 'waiting', 'runs', 'projects', 'usage'].forEach((n, i) => at[n] = agents[i].data); at._source = 'GitHub (live)';
+      const apple = await ghFile('apple_reminders.json', 'apple', {items: []});
+      const extra = await ghFile('agents-extra.json', 'agent-data', []); if (Array.isArray(at.agents)) at.agents = at.agents.concat(extra.data || []);
+      return {now: new Date().toISOString(), title: cfg.data.title || 'Dashboard', links: cfg.data.links || [], projects: projects.data, reminders: reminders.data, apple: (apple.data.items || []).map(a => ({...a, apple: true, due: a.due ? a.due.slice(0, 10) : null})), assignments: assignments.data, agent_team: at};
+    }
+    if (path.startsWith('/api/machines')) {   // the Pi checks itself and the Mac every 10 min and saves it here
+      const m = await ghFile('machines.json', 'machines', null);
+      if (m.data) return m.data;
+      return {checked: new Date().toISOString(), machines: [{name: 'Pi and Mac', role: 'not reported yet', state: 'off', note: 'The Pi has not sent a status yet (push_machines.py, see README).', links: []}]};
+    }
+    const name = path.split('?')[0].split('/').pop();   // canvas, calendar, mail, github
+    const [d, done] = await Promise.all([ghFile(name + '.json', 'data', {configured: false, items: []}), name === 'canvas' ? ghFile('canvas_done.json', 'items', []) : Promise.resolve({data: []})]);
+    if (name === 'canvas' && d.data.items) d.data.items = d.data.items.map(i => ({...i, done: done.data.includes(i.uid)}));
+    if (name === 'mail' && d.data) d.data.cloud = true;
+    return d.data;
+  }
+  const parts = path.split('/').filter(Boolean);   // api items <kind> [id]  |  api canvas <uid>
+  if (parts[1] === 'canvas') { const f = await ghFile('canvas_done.json', 'items', []); const set = new Set(f.data); const uid = decodeURIComponent(parts[2]); body.done ? set.add(uid) : set.delete(uid); await ghSave('canvas_done.json', [...set].sort(), f.sha); return {uid}; }
+  const k = parts[2], f = await ghFile(k + '.json', 'items', []); let items = f.data;
+  if (method === 'POST') items.push({...body, id: Math.random().toString(16).slice(2, 12), created: new Date().toISOString()});
+  if (method === 'PATCH') items = items.map(it => it.id === parts[3] ? {...it, ...body, updated: new Date().toISOString()} : it);
+  if (method === 'DELETE') items = items.filter(it => it.id !== parts[3]);
+  await ghSave(k + '.json', items, f.sha); return {};
+}
+function askKey(msg) {
+  if (document.getElementById('keybox')) return;
+  const box = el('div', {id: 'keybox', style: 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9'},
+    el('form', {class: 'card', style: 'max-width:460px;display:grid;gap:10px', onsubmit: e => { e.preventDefault(); localStorage.setItem('dash_gh_key', e.target.k.value.trim()); location.reload(); }},
+      el('h2', {}, 'Connect your GitHub'), el('div', {class: 'meta'}, msg || 'This page has no data of its own. Paste your "dashboard" GitHub key to load yours. It stays in this browser only.'),
+      el('input', {name: 'k', type: 'password', placeholder: 'github_pat_…', required: '', style: 'padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)'}), el('button', {}, 'Connect')));
+  document.body.append(box);
+}
+const api = (method, path, body) => CLOUD ? cloudApi(method, path, body) : localApi(method, path, body);
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const daysUntil = s => s ? Math.round((new Date(s + 'T00:00:00') - today()) / 864e5) : null;
+const fmtWhen = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return iso;
+  const diff = (d - new Date()) / 36e5, abs = Math.abs(diff);
+  const rel = abs < 1 ? Math.round(abs*60) + ' min' : abs < 48 ? Math.round(abs) + ' h' : Math.round(abs/24) + ' d';
+  return (diff >= 0 ? 'in ' + rel : rel + ' ago') + ' · ' + d.toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+const dueChip = due => { const n = daysUntil(due); if (n === null) return null;
+  const label = n < 0 ? `${-n}d overdue` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : new Date(due + 'T00:00:00').toLocaleDateString([], {month:'short', day:'numeric'});
+  return el('span', {class: 'due' + (n < 0 ? ' over' : n <= 2 ? ' soon' : '')}, label); };
+
+let STATE = null, AREA = localStorage.getItem('area') || 'All';
+const liveLast = p => { const m = /github\.com\/[^/]+\/([^/?#]+)/i.exec(p.link || ''); const iso = m && GH && GH.ok ? GH.last_push[m[1].toLowerCase()] : null; return iso ? localDay(iso) : null; };
+function renderAreas(areas) {
+  $('#areas').replaceChildren(...['All', ...areas].map(a => el('button', {class: a === AREA ? 'on' : '', onclick: () => { AREA = a; localStorage.setItem('area', a); render(STATE); }}, a)));
+}
+function render(s) {
+  STATE = s; document.title = s.title; $('#title').textContent = s.title;
+  const L = $('#links'); L.replaceChildren(...s.links.map(l => link(l.name, l.url)));
+  // reminders + assignments
+  for (const [kind, box, sub, line] of [
+    ['reminders', '#reminders', '#rem-sub', it => [el('span', {class:'t'}, it.text), it.apple ? el('div', {class:'meta'}, 'Apple Reminders · ' + it.list) : null]],
+    ['assignments', '#assignments', '#asg-sub', it => [el('span', {class:'t'}, it.title), it.course ? el('div', {class:'meta'}, it.course) : null]]]) {
+    const items = [...s[kind], ...(kind === 'reminders' ? s.apple || [] : [])].sort((a, b) => (a.done - b.done) || ((a.due || '9999') < (b.due || '9999') ? -1 : 1));
+    $(sub).textContent = items.filter(i => !i.done).length + ' open';
+    $(box).replaceChildren(...(items.length ? items.map(it => el('li', {class: it.done ? 'done' : ''},
+      el('input', {type: 'checkbox', ...(it.done ? {checked: ''} : {}), ...(it.apple ? {disabled: '', title: 'Tick it off in Apple Reminders'} : {}), onchange: e => update(kind, it.id, {done: e.target.checked})}),
+      el('div', {class: 'main'}, ...line(it)), it.done ? null : dueChip(it.due),
+      it.apple ? null : el('button', {class: 'x', title: 'Delete', onclick: () => del(kind, it.id)}, '×'))) : [el('li', {class:'empty'}, 'Nothing here yet.')]));
+  }
+  // projects, grouped by life area
+  const order = {active: 0, waiting: 1, paused: 2, done: 3}, statuses = Object.keys(order);
+  const areas = [...new Set(s.projects.map(p => p.area || 'Other'))];
+  renderAreas(areas);
+  $('#area-select').replaceChildren(...areas.map(a => el('option', {}, a)));
+  const shown = s.projects.filter(p => AREA === 'All' || (p.area || 'Other') === AREA);
+  $('#proj-sub').textContent = `${shown.filter(p => p.status === 'active').length} active of ${shown.length} · click a status to change it, click a next step to edit it`;
+  const rows = [];
+  for (const a of areas) {
+    const ps = shown.filter(p => (p.area || 'Other') === a).sort((x, y) => (order[x.status] ?? 9) - (order[y.status] ?? 9) || ((y.last || '') > (x.last || '') ? 1 : -1));
+    if (!ps.length) continue;
+    rows.push(el('tr', {class: 'grp'}, el('td', {colspan: '6'}, `${a} · ${ps.length}`)));
+    for (const p of ps) rows.push(el('tr', {},
+      el('td', {}, link(p.name, p.link)),
+      el('td', {}, el('button', {class: 'st-' + p.status, title: 'Change status', onclick: () => update('projects', p.id, {status: statuses[(statuses.indexOf(p.status) + 1) % statuses.length]})}, p.status || '?')),
+      el('td', {}, p.where || ''),
+      el('td', {}, el('span', {contenteditable: 'true', onblur: e => { if (e.target.textContent !== (p.next || '')) update('projects', p.id, {next: e.target.textContent}); }}, p.next || '')),
+      el('td', {class: 'meta'}, (d => d ? (n => n === 0 ? 'today' : n === -1 ? 'yesterday' : `${-n} days ago`)(daysUntil(d)) : '')(liveLast(p) || p.last)),
+      el('td', {}, el('button', {class: 'x', title: 'Delete', onclick: () => del('projects', p.id)}, '×'))));
+  }
+  $('#projects').replaceChildren(...rows);
+  // agent team
+  const at = s.agent_team, upd = at._updated || {};
+  const nowMs = Date.now(), future = a => a.next_run && new Date(a.next_run) > nowMs;
+  const src = at._source || ''; const lastSeen = [...(at.runs || []).map(r => r.started), ...(at.agents || []).map(a => a.last_run)].filter(Boolean).sort().pop();
+  const projArea = {moneybot: 'Money', 'income-engine': 'Work & income', personal: 'Home & life'};
+  const allAgents = (at.agents || []).filter(a => AREA === 'All' || (projArea[a.project] || 'Agent team') === AREA || (AREA === 'Code & AI' && !projArea[a.project]));
+  const groups = {};
+  for (const a of allAgents) { const g = a.project === 'moneybot' ? `moneybot (${a.where === 'Pi' ? 'Pi jobs' : 'cloud agents'})` : (a.project === 'all projects' || a.project === 'agent-team') ? 'Agent team (all projects)' : a.project; (groups[g] ||= []).push(a); }
+  $('#agents-sub').textContent = `${allAgents.length} tasks in ${Object.keys(groups).length} groups · ${src}, newest ${lastSeen ? fmtWhen(lastSeen).split(' · ')[0] : '?'} · click a group to open it`;
+  const gOrder = g => g.startsWith('Agent team') ? 0 : g.startsWith('personal') ? 1 : g.startsWith('income') ? 2 : g.includes('cloud') ? 3 : g.includes('Pi jobs') ? 5 : 4;
+  $('#agents').replaceChildren(...Object.entries(groups).sort((x, y) => gOrder(x[0]) - gOrder(y[0])).map(([g, list]) => {
+    const up = list.filter(future).sort((a, b) => a.next_run < b.next_run ? -1 : 1);
+    const next = up[0];
+    return el('details', {class: 'ag'}, el('summary', {}, el('b', {}, g), el('span', {class: 'meta'}, `${list.length} task${list.length > 1 ? 's' : ''}` + (next ? ` · next: ${next.agent} ${fmtWhen(next.next_run).split(' · ')[0]}` : ''))),
+      el('table', {}, el('thead', {}, el('tr', {}, ...['Agent', 'Schedule', 'Next run', 'Last result'].map(h => el('th', {}, h)))),
+        el('tbody', {}, ...[...up, ...list.filter(a => !future(a))].map(a => el('tr', {title: (a.job || '') + (a.limits ? ' · ' + a.limits : '')},
+          el('td', {}, a.agent), el('td', {}, a.schedule),
+          el('td', future(a) ? {} : {style: 'color:var(--mute)'}, future(a) ? fmtWhen(a.next_run) : 'not known (old snapshot)'), el('td', {}, a.last_status || ''))))));
+  }));
+  const waiting = at.waiting || [];
+  $('#wait-sub').textContent = waiting.length + ' items';
+  $('#waiting').replaceChildren(...waiting.map(w => el('li', {}, el('div', {class: 'main'}, link(w.item, w.link), el('div', {class: 'meta'}, w.action), el('div', {class:'meta'}, `${w.project} · since ${w.since}`)))));
+  $('#runs').replaceChildren(...(at.runs || []).map(r => el('li', {}, el('div', {class: 'main'}, link(r.run, r.link), el('div', {class:'meta'}, `${r.outcome} · ${fmtWhen(r.started)}`)))));
+  $('#budgets').replaceChildren(...(at.projects || []).map(p => el('li', {}, el('div', {class:'main'}, `${p.project}: ${p.runs}/${p.budget}`, el('div', {class:'meta'}, p.status)))));
+  kpis();
+}
+let GH = null;
+function renderGitHub(g) {
+  GH = g;
+  if (!g.ok) { $('#gh-sub').textContent = 'not connected'; $('#gh-prs').replaceChildren(el('li', {class: 'err'}, g.error || 'GitHub not connected')); $('#gh-issues').replaceChildren(); $('#gh-repos').replaceChildren(); kpis(); return; }
+  $('#gh-sub').textContent = `${g.prs.length} open PRs · ${g.issues.length} issues for you · live, checked ${new Date(g.checked).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`;
+  const ago = iso => fmtWhen(iso).split(' · ')[0];
+  $('#gh-prs').replaceChildren(...(g.prs.length ? g.prs.map(x => el('li', {}, el('div', {class: 'main'}, link(x.title, x.url), el('div', {class: 'meta'}, `${x.repo} #${x.number} · ${x.user}${x.draft ? ' · draft' : ''} · ${ago(x.created)}`)))) : [el('li', {class: 'empty'}, 'No open PRs.')]));
+  $('#gh-issues').replaceChildren(...(g.issues.length ? g.issues.map(x => el('li', {}, el('div', {class: 'main'}, link(x.title, x.url), el('div', {class: 'meta'}, `${x.repo} #${x.number}${x.labels.length ? ' · ' + x.labels.join(', ') : ''} · ${ago(x.created)}`)))) : [el('li', {class: 'empty'}, 'Nothing assigned to you.')]));
+  $('#gh-repos').replaceChildren(...g.repos.map(r => el('li', {}, el('div', {class: 'main'}, link(r.name, r.url), el('div', {class: 'meta'}, 'pushed ' + ago(r.pushed))),
+    r.ci ? el('a', {class: 'ci ' + (r.ci.conclusion || ''), href: safeUrl(r.ci.url) || '#', target: '_blank', rel: 'noopener', title: r.ci.name}, r.ci.conclusion || r.ci.status) : null)));
+  if (STATE) render(STATE); else kpis();
+}
+async function loadGitHub(force) { try { renderGitHub(await api('GET', '/api/github' + (force ? '?refresh=1' : ''))); } catch (e) { $('#gh-sub').textContent = 'could not load'; } }
+let CAL = null, MAIL = null;
+const localDay = iso => { if (iso.length <= 10) return iso; const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function renderCalendar(c) {
+  CAL = c; const box = $('#calendar');
+  if (!c.configured) { box.replaceChildren(el('div', {class: 'empty'}, 'Not connected. Paste your Google Calendar secret iCal link into config.json (see README).')); kpis(); return; }
+  $('#cal-sub').textContent = `next ${c.items.length} events` + (c.errors && c.errors.length ? ' · ' + c.errors.join('; ') : '');
+  const byDay = {}; for (const it of c.items) (byDay[localDay(it.when)] ||= []).push(it);
+  const kids = [];
+  for (const [day, evs] of Object.entries(byDay).sort()) {
+    const n = daysUntil(day); kids.push(el('div', {class: 'day'}, n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : new Date(day + 'T00:00:00').toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'})));
+    for (const e of evs) kids.push(el('div', {class: 'ev'}, el('div', {class: 'tm'}, e.all_day ? 'all day' : new Date(e.when).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})),
+      el('div', {class: 'main'}, link(e.title, e.url), e.location ? el('div', {class: 'meta'}, e.location) : null)));
+  }
+  box.replaceChildren(...(kids.length ? kids : [el('div', {class: 'empty'}, 'Nothing on the calendar this week.')])); kpis();
+}
+function renderMail(m) {
+  MAIL = m; $('#mail-open').href = safeUrl(m.web) || '#'; const box = $('#mail');
+  if (!m.configured) { $('#mail-sub').textContent = ''; box.replaceChildren(el('li', {class: 'empty'}, 'Not connected. Add your address and a Google app password to secrets.json (see README).')); kpis(); return; }
+  if (m.error) { $('#mail-sub').textContent = 'could not check'; box.replaceChildren(el('li', {class: 'err'}, m.error)); kpis(); return; }
+  $('#mail-sub').textContent = `${m.unread} unread`;
+  box.replaceChildren(...(m.messages.length ? m.messages.map(x => el('li', {}, el('div', {class: 'main'}, el('div', {}, x.subject), el('div', {class: 'meta'}, `${x.from}${x.when ? ' · ' + fmtWhen(x.when).split(' · ')[0] : ''}`)))) : [el('li', {class: 'empty'}, 'Inbox zero.')]));
+  kpis();
+}
+async function loadCalendar(force) { try { renderCalendar(await api('GET', '/api/calendar' + (force ? '?refresh=1' : ''))); } catch (e) { $('#cal-sub').textContent = 'could not load'; } }
+async function loadMail(force) { try { renderMail(await api('GET', '/api/mail' + (force ? '?refresh=1' : ''))); } catch (e) { $('#mail-sub').textContent = 'could not load'; } }
+let CANVAS = null;
+function renderCanvas(c) {
+  CANVAS = c; const box = $('#canvas');
+  if (!c.configured) { $('#canvas-sub').textContent = ''; box.replaceChildren(el('li', {class: 'empty'}, 'Not connected. Paste your Canvas calendar feed link into config.json (see README).')); kpis(); return; }
+  $('#canvas-sub').textContent = `· ${c.items.filter(i => !i.done).length} open` + (c.errors && c.errors.length ? ' · ' + c.errors.join('; ') : '');
+  const items = [...c.items].sort((a, b) => (a.done - b.done) || (a.when < b.when ? -1 : 1));
+  box.replaceChildren(...(items.length ? items.map(it => { const day = it.when.slice(0, 10);
+    const local = it.when.length > 10 ? new Date(it.when) : null;
+    const dayLocal = local ? `${local.getFullYear()}-${String(local.getMonth()+1).padStart(2,'0')}-${String(local.getDate()).padStart(2,'0')}` : day;
+    return el('li', {class: it.done ? 'done' : ''},
+      el('input', {type: 'checkbox', ...(it.done ? {checked: ''} : {}), onchange: async e => { await api('PATCH', '/api/canvas/' + encodeURIComponent(it.uid), {done: e.target.checked}); loadCanvas(); }}),
+      el('div', {class: 'main'}, el('span', {class: 't'}, link(it.title, it.url)), el('div', {class: 'meta'}, (it.course || 'Canvas') + (local ? ' · ' + local.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : ''))),
+      it.done ? null : dueChip(dayLocal)); }) : [el('li', {class: 'empty'}, 'Nothing due in Canvas right now.')]));
+  kpis();
+}
+async function loadCanvas(force) { try { renderCanvas(await api('GET', '/api/canvas' + (force ? '?refresh=1' : ''))); } catch (e) { $('#canvas-sub').textContent = '· could not load'; } }
+let MACH = null;
+function kpis() {
+  if (!STATE) return; const s = STATE;
+  const openRem = [...s.reminders, ...(s.apple || [])].filter(r => !r.done), overdue = [...openRem, ...s.assignments.filter(a => !a.done)].filter(i => daysUntil(i.due) !== null && daysUntil(i.due) < 0).length;
+  const canvasOpen = CANVAS ? CANVAS.items.filter(i => !i.done).map(i => ({due: i.when.slice(0, 10)})) : [];
+  const dueWeek = [...s.assignments.filter(a => !a.done), ...canvasOpen].filter(a => daysUntil(a.due) !== null && daysUntil(a.due) >= 0 && daysUntil(a.due) <= 7).length;
+  const machines = MACH ? MACH.machines.filter(m => m.state !== 'off') : [];
+  const up = machines.filter(m => m.state === 'up').length;
+  const evToday = CAL && CAL.items ? CAL.items.filter(e => daysUntil(localDay(e.when)) === 0).length : '–';
+  const k = [[evToday, 'events today'], [MAIL && MAIL.configured && !MAIL.error ? MAIL.unread : '–', 'unread emails'], [openRem.length, 'open reminders'], [overdue, 'overdue'], [dueWeek, 'assignments due in 7 days'],
+    [(s.agent_team.waiting || []).length, 'waiting on you (agents)'],
+    [MACH ? `${up}/${machines.length}` : '…', 'machines up']];
+  $('#kpis').replaceChildren(...k.map(([n, l]) => el('div', {class: 'card kpi'}, el('div', {class: 'n'}, n), el('div', {class: 'l'}, l))));
+}
+function renderMachines(d) {
+  MACH = d; $('#mach-sub').textContent = 'checked ' + new Date(d.checked).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  $('#machines').replaceChildren(...d.machines.map(m => el('div', {class: 'mach'},
+    el('h3', {}, el('span', {class: 'dot ' + m.state}), m.name, el('span', {class:'chip'}, m.state)),
+    el('div', {class: 'meta'}, `${m.role}${m.host ? ' · ' + m.host : ''}`),
+    m.note ? el('div', {class: 'meta', style: 'margin-top:6px'}, m.note) : null,
+    m.services ? el('div', {class: 'svc'}, ...m.services.map(sv => el('span', {title: sv.error || (sv.ms != null ? sv.ms + ' ms' : '')}, el('b', {class: sv.ok ? 'ok' : 'bad'}, sv.ok ? '● ' : '○ '), sv.name))) : null,
+    ...(m.commands || []).flatMap(c => [el('div', {class: 'cmdname'}, c.name), c.ok ? el('pre', {}, c.output || '(no output)') : el('div', {class: 'err'}, c.error)]),
+    m.links && m.links.length ? el('div', {class:'links', style:'margin:6px 0 0'}, ...m.links.map(l => link(l.name, l.url))) : null)));
+  kpis();
+}
+async function load() { try { render(await api('GET', '/api/state')); } catch (e) { console.error(e); } }
+async function loadMachines(force) { $('#mach-sub').textContent = 'checking…'; try { renderMachines(await api('GET', '/api/machines' + (force ? '?refresh=1' : ''))); } catch (e) { $('#mach-sub').textContent = 'check failed'; } }
+async function update(kind, id, patch) { await api('PATCH', `/api/items/${kind}/${id}`, patch); load(); }
+async function del(kind, id) { await api('DELETE', `/api/items/${kind}/${id}`); load(); }
+document.querySelectorAll('form.add').forEach(f => f.addEventListener('submit', async e => { e.preventDefault();
+  const body = Object.fromEntries(new FormData(f)); if (f.dataset.kind !== 'projects') body.done = false;
+  await api('POST', '/api/items/' + f.dataset.kind, body); f.reset(); load(); }));
+$('#mach-refresh').addEventListener('click', () => loadMachines(true));
+const tick = () => $('#clock').textContent = new Date().toLocaleString([], {weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
+tick(); setInterval(tick, 15e3); load(); loadMachines(); loadCanvas(); loadCalendar(); loadMail(); loadGitHub(); setInterval(() => loadGitHub(), 5 * 60e3); setInterval(load, 60e3); setInterval(() => { loadCanvas(); loadCalendar(); }, 15 * 60e3); setInterval(() => loadMail(), 5 * 60e3); setInterval(() => loadMachines(), 120e3);
+</script>
+</body>
+</html>
