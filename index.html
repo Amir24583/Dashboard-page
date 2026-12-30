@@ -132,7 +132,8 @@ async function cloudApi(method, path, body) {
     if (path.startsWith('/api/machines')) {   // the Pi checks itself and the Mac every 10 min and saves it here
       const m = await ghFile('machines.json', 'machines', null);
       if (m.data) return m.data;
-      return {checked: new Date().toISOString(), machines: [{name: 'Pi and Mac', role: 'not reported yet', state: 'off', note: 'The Pi has not sent a status yet (push_machines.py, see README).', links: []}]};
+      const cfg = await ghFile('config.json', 'main', {});
+      return {checked: new Date().toISOString(), machines: (cfg.data.machines || []).map(x => ({name: x.name, role: x.role || '', state: 'off', note: 'Waiting for the Pi\'s first report (it checks every 10 minutes once set up).', links: x.links || []}))};
     }
     const name = path.split('?')[0].split('/').pop();   // canvas, calendar, mail, github
     const [d, done] = await Promise.all([ghFile(name + '.json', 'data', {configured: false, items: []}), name === 'canvas' ? ghFile('canvas_done.json', 'items', []) : Promise.resolve({data: []})]);
