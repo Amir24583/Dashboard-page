@@ -37,15 +37,36 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 pre{margin:4px 0 8px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--chip);padding:8px;border-radius:7px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
 .day{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em}.day:first-child{margin-top:0}.ev{display:flex;gap:10px;padding:4px 0}.ev .tm{width:74px;flex:none;color:var(--mute);font-size:12px;padding-top:1px}.cmdname{font-size:12px;color:var(--mute)}.err{color:var(--bad);font-size:12px}
 a{color:var(--accent)}.ghgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}@media (max-width:1100px){.ghgrid{grid-template-columns:1fr}}.ci{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--chip)}.ci.success{color:var(--ok)}.ci.failure{color:var(--bad)}.areas{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.areas button{border-radius:999px;padding:5px 14px}.areas button.on{background:var(--accent);color:#fff;border-color:var(--accent)}tr.grp td{font-weight:600;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:14px}details.ag{border-top:1px solid var(--line);padding:8px 0}details.ag:first-child{border-top:0}details.ag summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}details.ag summary::-webkit-details-marker{display:none}details.ag summary b{min-width:150px}details.ag summary .meta{flex:1}details.ag[open] summary{margin-bottom:6px}.empty{color:var(--mute);font-size:13px;padding:6px 0}
+#mic.on { background: #c0392b; color: #fff; }
+/* ---- Tidelines: generative backdrop + glass cards ---- */
+#tide{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;display:block}
+body{background:var(--bg)}
+header{position:relative;padding:34px 28px 18px}
+h1{font-size:30px;letter-spacing:-.02em;font-weight:700}
+#clock{font-variant-numeric:tabular-nums}
+.card,.kpi{background:color-mix(in srgb,var(--card) 76%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 28px -18px rgba(20,20,10,.35);border-radius:16px}
+.kpi{transition:transform .25s ease}.kpi:hover{transform:translateY(-2px)}
+.kpi .n{font-size:32px;letter-spacing:-.02em}
+.links a{background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.areas button{background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.card h2 .sub,.card h2 a{text-transform:none;letter-spacing:0}
+#art-note{position:fixed;right:12px;bottom:8px;font-size:11px;color:var(--mute);opacity:.7;z-index:1}
+#art-note button{font-size:11px;padding:0 6px;background:none;border:0;color:inherit;text-decoration:underline}
+
 </style>
 </head>
 <body>
+<canvas id="tide" aria-hidden="true"></canvas>
+<div id="art-note">Tidelines · today's water <button id="art-redo" title="Draw again">redraw</button></div>
 <header><h1 id="title">Dashboard</h1><span id="clock"></span><nav class="links" id="links"></nav></header>
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="areas w12" id="areas"></nav>
 
-  <section class="card w6"><h2>Calendar <span class="sub" id="cal-sub"></span></h2><div class="scroll" style="max-height:360px"><div id="calendar"></div></div></section>
+  <section class="card w6"><h2>Calendar <span class="sub" id="cal-sub"></span></h2>
+    <form class="add" id="quick-ev"><button type="button" id="mic" title="Say it">🎤</button><input class="grow" name="q" placeholder="Say or type: lunch with Sam tomorrow at 1pm for an hour"><button>Add</button></form>
+    <div class="meta" id="ev-preview" style="margin:6px 0 10px;min-height:1em"></div><div class="scroll" style="max-height:360px"><div id="calendar"></div></div></section>
 
   <section class="card w6"><h2>Inbox <span class="sub" id="mail-sub"></span><a id="mail-open" target="_blank" rel="noopener" style="font-size:12px">Open mail</a></h2><div class="scroll" style="max-height:360px"><ul class="items" id="mail"></ul></div></section>
 
@@ -169,6 +190,7 @@ function render(s) {
   const order = {active: 0, waiting: 1, paused: 2, done: 3}, statuses = Object.keys(order);
   const areas = [...new Set(s.projects.map(p => p.area || 'Other'))];
   renderAreas(areas);
+  if (window.__tide) { const AO = ['School', 'Work & income', 'Money', 'Code & AI', 'Home & life']; window.__tide.setWeights(AO.map(a => 1 + s.projects.filter(p => (p.area || 'Other') === a && p.status === 'active').length)); }
   $('#area-select').replaceChildren(...areas.map(a => el('option', {}, a)));
   const shown = s.projects.filter(p => AREA === 'All' || (p.area || 'Other') === AREA);
   $('#proj-sub').textContent = `${shown.filter(p => p.status === 'active').length} active of ${shown.length} · click a status to change it, click a next step to edit it`;
@@ -303,6 +325,143 @@ document.querySelectorAll('form.add').forEach(f => f.addEventListener('submit', 
 $('#mach-refresh').addEventListener('click', () => loadMachines(true));
 const tick = () => $('#clock').textContent = new Date().toLocaleString([], {weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
 tick(); setInterval(tick, 15e3); load(); loadMachines(); loadCanvas(); loadCalendar(); loadMail(); loadGitHub(); setInterval(() => loadGitHub(), 5 * 60e3); setInterval(load, 60e3); setInterval(() => { loadCanvas(); loadCalendar(); }, 15 * 60e3); setInterval(() => loadMail(), 5 * 60e3); setInterval(() => loadMachines(), 120e3);
+
+// ---------- say or type an event -> Google Calendar ----------
+// Parses plain English ("dentist friday 3:30pm", "study jan 5 6-8pm", "gym tomorrow at 7am for 90 minutes")
+// and opens Google Calendar's own "new event" screen filled in. You press Save there, so nothing
+// is added without you seeing it, and no Google login lives in this page.
+const WD = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const MO = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function parseEvent(text, now = new Date()) {
+  let t = ' ' + text.toLowerCase().replace(/[,.!?]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const cut = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
+  let day = null, start = null, end = null, mins = null;
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let m;
+  if ((m = cut(/ (?:on )?(today|tonight) /))) { day = d0; if (m[1] === 'tonight') start = start || [19, 0]; }
+  else if ((m = cut(/ (?:on )?(?:tomorrow|tmrw|tmr) /))) day = new Date(d0.getTime() + 864e5);
+  else if ((m = cut(/ (?:on )?(?:(next|this) )?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]* /))) {
+    const want = WD.findIndex(w => w.startsWith(m[2].slice(0, 3))); let add = (want - d0.getDay() + 7) % 7;
+    if (add === 0 || m[1] === 'next' && add < 7 && false) add = add || 7; if (m[1] === 'next' && add <= 0) add += 7;
+    day = new Date(d0.getTime() + add * 864e5);
+  }
+  else if ((m = cut(/ (?:on )?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)? /))) {
+    day = new Date(now.getFullYear(), MO.indexOf(m[1].slice(0, 3)), +m[2]); if (day < d0) day.setFullYear(day.getFullYear() + 1);
+  }
+  else if ((m = cut(/ (?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))? /))) {
+    day = new Date(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : now.getFullYear(), +m[1] - 1, +m[2]); if (!m[3] && day < d0) day.setFullYear(day.getFullYear() + 1);
+  }
+  else if ((m = cut(/ in (\d+) days? /))) day = new Date(d0.getTime() + m[1] * 864e5);
+  const hm = (h, mi, ap) => { h = +h; mi = +(mi || 0); if (ap) { ap = ap[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; } else if (h < 7) h += 12; return [h, mi]; };
+  if ((m = cut(/ (?:from )?(\d{1,2})(?::(\d\d))? ?(am|pm|a|p)? ?(?:-|to|until|till) ?(\d{1,2})(?::(\d\d))? ?(am|pm|a|p)? /)) && (m[3] || m[6] || m[2] || m[5])) {
+    end = hm(m[4], m[5], m[6]); start = hm(m[1], m[2], m[3] || (m[6] && +m[1] <= +m[4] ? m[6] : null));
+  } else if ((m = cut(/ (?:at |@ ?)?(\d{1,2})(?::(\d\d))? ?(am|pm|a\.m|p\.m)\b ?/)) || (m = cut(/ (?:at |@ ?)(\d{1,2})(?::(\d\d))? /)) || (m = cut(/ (?:at )?(\d{1,2}):(\d\d) /))) start = hm(m[1], m[2], m[3]);
+  else if ((m = cut(/ (?:at )?(noon|midday|midnight) /))) start = m[1] === 'midnight' ? [0, 0] : [12, 0];
+  if ((m = cut(/ for (an?|one|\d+(?:\.\d+)?) ?(hours?|hrs?|h|minutes?|mins?|m)\b /))) { const n = /^(an?|one)$/.test(m[1]) ? 1 : +m[1]; mins = /^h/.test(m[2]) ? n * 60 : n; }
+  else if ((m = cut(/ for (?:half an hour|30 min) /))) mins = 30;
+  const title = t.replace(/ (at|on|from|for|the|this|an?) (?= |$)/g, ' ').replace(/^ *(add|schedule|put|create|remind me to|set up|book) /, ' ').replace(/ (to|on) my calendar /, ' ').replace(/\s+/g, ' ').trim();
+  if (!day && !start) return null;
+  day = day || (start && (start[0] * 60 + start[1]) <= now.getHours() * 60 + now.getMinutes() ? new Date(d0.getTime() + 864e5) : d0);
+  const out = {title: title ? title[0].toUpperCase() + title.slice(1) : 'New event', allDay: !start};
+  if (start) { out.start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), ...start);
+    out.end = end ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), ...end) : new Date(out.start.getTime() + (mins || 60) * 6e4);
+    if (out.end <= out.start) out.end = new Date(out.end.getTime() + 864e5); }
+  else { out.start = day; out.end = new Date(day.getTime() + 864e5); }
+  return out;
+}
+function gcalUrl(ev) {
+  const p = n => String(n).padStart(2, '0');
+  const f = d => ev.allDay ? `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}` : `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.title) + '&dates=' + f(ev.start) + '/' + f(ev.end) + '&ctz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+function describeEvent(ev) {
+  const d = ev.start.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
+  const tm = x => x.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  return `${ev.title} · ${d}${ev.allDay ? ' · all day' : ' · ' + tm(ev.start) + '–' + tm(ev.end)}`;
+}
+(function quickEvent() {
+  const form = $('#quick-ev'); if (!form) return; const box = form.q, pv = $('#ev-preview'), mic = $('#mic');
+  const show = () => { const ev = box.value.trim() ? parseEvent(box.value) : null; pv.textContent = box.value.trim() ? (ev ? describeEvent(ev) : 'Add a day or a time, like "tomorrow at 3pm".') : ''; return ev; };
+  box.addEventListener('input', show);
+  form.addEventListener('submit', e => { e.preventDefault(); const ev = show(); if (!ev) return; window.open(gcalUrl(ev), '_blank', 'noopener'); box.value = ''; pv.textContent = 'Opened in Google Calendar: press Save there.'; });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { mic.title = 'Voice needs Chrome, Edge or Safari'; mic.disabled = true; return; }
+  let rec = null;
+  mic.addEventListener('click', () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; mic.classList.add('on'); pv.textContent = 'Listening…';
+    rec.onresult = e => { box.value = [...e.results].map(r => r[0].transcript).join(' '); show(); };
+    rec.onerror = e => { pv.textContent = 'Voice: ' + e.error; };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); const ev = show(); if (ev) pv.textContent = describeEvent(ev) + '  · press Add'; };
+    rec.start();
+  });
+})();
+
+// ---------- Tidelines: the day as a current (see art/tidelines.md) ----------
+// Curl-noise flow seeded by today's date; five streams, one per life area, sized by its active
+// projects; a faint vortex sits at the present hour on a 24-hour dial. Draws ~40 s, then holds.
+const Tide = (() => {
+  const cv = document.getElementById('tide'); if (!cv) return {}; const cx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, parts = [], raf = 0, frame = 0, weights = null;
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const today = new Date(), daySeed = today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate();
+  let R = rng(daySeed);
+  // value noise with a seeded permutation, 3 octaves
+  let perm;
+  function seedNoise() { perm = new Uint8Array(512); const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
+  const fade = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
+  function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (i, j) => perm[(perm[(xi + i) & 255] + yi + j) & 255] / 255, u = fade(xf), v = fade(yf); return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v); }
+  const fbm = (x, y) => vnoise(x, y) * .6 + vnoise(x * 2.03 + 7.1, y * 2.03 - 3.3) * .3 + vnoise(x * 4.11 - 1.7, y * 4.11 + 9.2) * .1;
+  // palette by hour: [paper, ink for 5 areas]
+  function palette() {
+    const h = new Date().getHours(), dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const dusk = h >= 17 || h < 6, dawn = h >= 6 && h < 9;
+    if (dark) return {bg: '#121521', fade: 'rgba(18,21,33,0.035)', inks: ['#4fd1a8', '#f2b347', '#7f9cff', '#ff7a98', '#d8cfa0'], a: .22};
+    if (dusk) return {bg: '#f4ece4', fade: 'rgba(244,236,228,0.03)', inks: ['#1f8a6c', '#d0702a', '#3b57c4', '#c23b66', '#8a7440'], a: .16};
+    if (dawn) return {bg: '#f3f1ea', fade: 'rgba(243,241,234,0.03)', inks: ['#249078', '#e0952f', '#4a6ad0', '#cf4f78', '#9a8a50'], a: .15};
+    return {bg: '#f6f6f3', fade: 'rgba(246,246,243,0.03)', inks: ['#1f8a6c', '#d08a1a', '#3b5fd0', '#c4416b', '#8a7a44'], a: .15};
+  }
+  let P = palette();
+  function size() { const d = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = Math.floor(innerWidth * d); H = cv.height = Math.floor(innerHeight * d); cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; }
+  function spawn(k) { return {x: R() * W, y: R() * H, k, life: 80 + R() * 220}; }
+  function start() {
+    cancelAnimationFrame(raf); R = rng(daySeed); seedNoise(); P = palette(); size();
+    cx.fillStyle = P.bg; cx.fillRect(0, 0, W, H);
+    const w = weights || [1, 1, 1, 1, 1], tot = w.reduce((a, b) => a + b, 0) || 1;
+    const n = Math.round(Math.min(1400, W * H / 1400)); parts = [];
+    for (let i = 0; i < n; i++) { let r = R() * tot, k = 0; while (k < w.length - 1 && (r -= w[k]) > 0) k++; parts.push(spawn(k)); }
+    frame = 0; raf = requestAnimationFrame(step);
+  }
+  function step() {
+    const sc = 1 / (Math.min(W, H) * .42), e = 1e-3, now = new Date(), ang = ((now.getHours() + now.getMinutes() / 60) / 24) * Math.PI * 2 - Math.PI / 2;
+    const vx0 = W / 2 + Math.cos(ang) * W * .34, vy0 = H / 2 + Math.sin(ang) * H * .34, vr = Math.min(W, H) * .32;
+    const steps = reduce ? 260 : 2;
+    for (let s = 0; s < steps; s++) {
+      if (frame % 5 === 0) { cx.fillStyle = P.fade; cx.fillRect(0, 0, W, H); }
+      cx.lineWidth = Math.max(1.2, W / 1000); cx.globalAlpha = P.a;
+      for (const q of parts) {
+        const nx = q.x * sc, ny = q.y * sc;
+        // curl of fbm: divergence-free, so ink circulates instead of pooling
+        let dx = (fbm(nx, ny + e) - fbm(nx, ny - e)) / (2 * e), dy = -(fbm(nx + e, ny) - fbm(nx - e, ny)) / (2 * e);
+        const ox = q.x - vx0, oy = q.y - vy0, d2 = ox * ox + oy * oy, pull = Math.exp(-d2 / (vr * vr)) * 1.6;
+        dx += -oy / vr * pull; dy += ox / vr * pull;   // the quiet vortex at "now"
+        const m = Math.hypot(dx, dy) || 1, sp = 1.25 * (W / 1400 + .4);
+        const x2 = q.x + dx / m * sp, y2 = q.y + dy / m * sp;
+        cx.strokeStyle = P.inks[q.k % P.inks.length]; cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(x2, y2); cx.stroke();
+        q.x = x2; q.y = y2;
+        if (--q.life < 0 || q.x < 0 || q.y < 0 || q.x > W || q.y > H) Object.assign(q, spawn(q.k));
+      }
+      frame++;
+    }
+    cx.globalAlpha = 1;
+    if (!reduce && frame < 2400 && !document.hidden) raf = requestAnimationFrame(step);
+  }
+  addEventListener('resize', () => { clearTimeout(Tide._t); Tide._t = setTimeout(start, 300); });
+  document.getElementById('art-redo')?.addEventListener('click', start);
+  start();
+  return window.__tide = {setWeights(w) { const key = w.join(','); if (key !== (weights || []).join(',')) { weights = w; start(); } }, start};
+})();
 </script>
 </body>
 </html>
