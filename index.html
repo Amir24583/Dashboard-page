@@ -100,6 +100,7 @@ async function cloudApi(method, path, body) {
   if (!ghKey()) { askKey(); throw new Error('no key'); }
   if (method === 'GET') {
     if (path.startsWith('/api/state')) {
+      try { await gh('GET', `repos/${REPO}`); } catch (e) { if (e.status === 404) { askKey('This key can\'t open your private ' + REPO + ' repo. Give it the "repo" permission at github.com/settings/tokens (classic key) or paste a different key.'); } throw e; }
       const [cfg, projects, reminders, assignments, ...agents] = await Promise.all([ghFile('config.json', 'main', {}), ghFile('projects.json', 'items', []), ghFile('reminders.json', 'items', []), ghFile('assignments.json', 'items', []),
         ...['agents', 'waiting', 'runs', 'projects', 'usage'].map(n => ghFile(n + '.json', 'agent-data', []))]);
       const at = {}; ['agents', 'waiting', 'runs', 'projects', 'usage'].forEach((n, i) => at[n] = agents[i].data); at._source = 'GitHub (live)';
@@ -243,8 +244,10 @@ function renderMail(m) {
   MAIL = m; $('#mail-open').href = safeUrl(m.web) || '#'; const box = $('#mail');
   if (!m.configured) { $('#mail-sub').textContent = ''; box.replaceChildren(el('li', {class: 'empty'}, 'Not connected. Add your address and a Google app password to secrets.json (see README).')); kpis(); return; }
   if (m.error) { $('#mail-sub').textContent = 'could not check'; box.replaceChildren(el('li', {class: 'err'}, m.error)); kpis(); return; }
-  $('#mail-sub').textContent = `${m.unread} unread`;
-  box.replaceChildren(...(m.messages.length ? m.messages.map(x => el('li', {}, el('div', {class: 'main'}, el('div', {}, x.subject), el('div', {class: 'meta'}, `${x.from}${x.when ? ' · ' + fmtWhen(x.when).split(' · ')[0] : ''}`)))) : [el('li', {class: 'empty'}, 'Inbox zero.')]));
+  const accts = m.accounts || [];
+  $('#mail-sub').textContent = `${m.unread} unread, last ${m.days || 7} days`;
+  const head = accts.length > 1 ? [el('li', {class: 'meta'}, ...accts.map((a, i) => el('span', {}, i ? ' · ' : '', link(`${a.label}: ${a.error ? 'could not check' : a.unread}`, a.web))))] : [];
+  box.replaceChildren(...head, ...(m.messages.length ? m.messages.map(x => el('li', {}, el('div', {class: 'main'}, el('div', {}, x.subject), el('div', {class: 'meta'}, `${x.from}${accts.length > 1 && x.account ? ' · ' + x.account : ''}${x.when ? ' · ' + fmtWhen(x.when).split(' · ')[0] : ''}`)))) : [el('li', {class: 'empty'}, 'Inbox zero.')]));
   kpis();
 }
 async function loadCalendar(force) { try { renderCalendar(await api('GET', '/api/calendar' + (force ? '?refresh=1' : ''))); } catch (e) { $('#cal-sub').textContent = 'could not load'; } }
