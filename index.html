@@ -105,6 +105,7 @@ details.ag summary::-webkit-details-marker{display:none}details.ag summary b{min
     <a class="nav" href="#sec-proj"><i>◆</i>Projects</a>
     <a class="nav" href="#sec-gh"><i>⌥</i>GitHub</a>
     <a class="nav" href="#sec-agents"><i>✦</i>Agents</a>
+    <a class="nav" href="#sec-hermes"><i>☿</i>Hermes</a>
     <a class="nav" href="#sec-mach"><i>⌬</i>Machines</a>
     <div class="lbl">Areas</div>
     <nav class="areas" id="areas"></nav>
@@ -143,6 +144,7 @@ details.ag summary::-webkit-details-marker{display:none}details.ag summary b{min
 
   <section class="card w4"><h2>Recent agent runs</h2><div class="scroll"><ul class="items" id="runs"></ul></div>
     <details style="margin-top:14px"><summary class="cmdname" style="cursor:pointer">Agent run budgets this month</summary><ul class="items" id="budgets"></ul></details></section>
+  <section id="sec-hermes" class="card w12"><h2>Hermes <span class="sub" id="hermes-sub">checking…</span><span id="hermes-open" style="font-size:12px"></span></h2><div id="hermes"></div></section>
   <section id="sec-mach" class="card w12"><h2>Machines <span class="sub" id="mach-sub">checking…</span><button id="mach-refresh">Check now</button></h2><div class="machines" id="machines"></div></section>
 </main>
   </div>
@@ -358,14 +360,44 @@ function kpis() {
     [MACH ? `${up}/${machines.length}` : '…', 'machines up']];
   $('#kpis').replaceChildren(...k.map(([n, l]) => el('div', {class: 'card kpi'}, el('div', {class: 'n'}, n), el('div', {class: 'l'}, l))));
 }
+// Hermes agents, scheduled jobs and task board: a command on its machine in config.json prints them as JSON.
+// The machine is found by its role and the link comes from config.json, so this public page names neither.
+const HERMES_CMD = 'Hermes agents and tasks';
+function renderHermes(d) {
+  const m = d.machines.find(x => /hermes/i.test(x.role || '')), c = m && (m.commands || []).find(x => x.name === HERMES_CMD);
+  const web = m && (m.links || []).find(l => /hermes/i.test(l.name)); $('#hermes-open').replaceChildren(...(web ? [link('Open Hermes', web.url)] : []));
+  let h = null; try { h = c && c.ok ? JSON.parse(c.output) : null; } catch (e) { /* shown as unreadable below */ }
+  if (!h) {
+    $('#hermes-sub').textContent = 'no data';
+    $('#hermes').replaceChildren(el('div', {class: 'empty'}, !m || m.state === 'off' || m.state === 'down' ? 'The Hermes server is offline.' : c ? 'Could not read Hermes: ' + (c.error || 'unexpected answer') : 'Waiting for the next machine check.'));
+    return;
+  }
+  const ago = t => t ? fmtWhen(typeof t === 'number' ? new Date(t * 1000).toISOString() : t).split(' · ')[0] : 'never';
+  const last = j => !j.last_run ? 'not run yet' : `${j.status === 'ok' ? 'ok' : j.status || 'unknown'}${j.fails > 1 ? ` (${j.fails} in a row)` : ''} · ${ago(j.last_run)}`;
+  const open = h.tasks.filter(t => t.status !== 'done').length, n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
+  $('#hermes-sub').textContent = `gateway ${h.gateway} · ${n(h.agents.length, 'agent')} · ${n(h.jobs.length, 'scheduled job')} · ${n(open, 'open task')} · checked ${new Date(d.checked).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`;
+  const table = (heads, rows) => el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, el('tr', {}, ...heads.map(x => el('th', {}, x)))), el('tbody', {}, ...rows)));
+  $('#hermes').replaceChildren(
+    el('div', {class: 'machines', style: 'margin-bottom:14px'}, ...h.agents.map(a => el('div', {class: 'mach'},
+      el('h3', {}, el('span', {class: 'dot ' + (a.on ? 'up' : 'down')}), a.name, el('span', {class: 'chip'}, a.on ? 'on' : 'off')),
+      el('div', {class: 'meta'}, `${a.model ? 'model ' + a.model + ' · ' : ''}${n(a.jobs, 'job')} · last active ${ago(a.last_active)}`)))),
+    el('div', {class: 'cmdname'}, 'Scheduled jobs'),
+    h.jobs.length ? table(['Job', 'Agent', 'Schedule', 'Next run', 'Last result'], h.jobs.map(j => el('tr', {title: j.what},
+      el('td', {}, j.name), el('td', {}, j.agent), el('td', {}, j.schedule), el('td', {}, j.on ? (j.next_run ? fmtWhen(j.next_run) : '') : 'paused'),
+      el('td', j.last_run && j.status !== 'ok' ? {style: 'color:var(--bad)', title: j.error || ''} : {}, last(j))))) : el('div', {class: 'empty'}, 'No scheduled jobs.'),
+    el('div', {class: 'cmdname', style: 'margin-top:14px'}, 'Task board'),
+    h.tasks.length ? table(['Task', 'Agent', 'Status', 'Added'], h.tasks.map(t => el('tr', {},
+      el('td', {}, t.title), el('td', {}, t.assignee || 'unassigned'), el('td', {}, t.status), el('td', {}, ago(t.created))))) : el('div', {class: 'empty'}, 'No tasks on the board.'));
+}
 function renderMachines(d) {
+  renderHermes(d);
   MACH = d; $('#mach-sub').textContent = 'checked ' + new Date(d.checked).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   $('#machines').replaceChildren(...d.machines.map(m => el('div', {class: 'mach'},
     el('h3', {}, el('span', {class: 'dot ' + m.state}), m.name, el('span', {class:'chip'}, m.state)),
     el('div', {class: 'meta'}, `${m.role}${m.host ? ' · ' + m.host : ''}`),
     m.note ? el('div', {class: 'meta', style: 'margin-top:6px'}, m.note) : null,
     m.services ? el('div', {class: 'svc'}, ...m.services.map(sv => el('span', {title: sv.error || (sv.ms != null ? sv.ms + ' ms' : '')}, el('b', {class: sv.ok ? 'ok' : 'bad'}, sv.ok ? '● ' : '○ '), sv.name))) : null,
-    ...(m.commands || []).flatMap(c => [el('div', {class: 'cmdname'}, c.name), c.ok ? el('pre', {}, c.output || '(no output)') : el('div', {class: 'err'}, c.error)]),
+    ...(m.commands || []).filter(c => c.name !== HERMES_CMD).flatMap(c => [el('div', {class: 'cmdname'}, c.name), c.ok ? el('pre', {}, c.output || '(no output)') : el('div', {class: 'err'}, c.error)]),
     m.links && m.links.length ? el('div', {class:'links', style:'margin:6px 0 0'}, ...m.links.map(l => link(l.name, l.url))) : null)));
   kpis();
 }
