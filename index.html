@@ -475,7 +475,7 @@ const Tide = (() => {
   const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   function palette() {
     const h = new Date().getHours(), dark = matchMedia('(prefers-color-scheme: dark)').matches, dusk = h >= 17 || h < 6;
-    if (true) return {bg: '#15171b', decay: .972, inks: ['#d7f25a', '#6b9dff', '#55e0b4', '#ff7898', '#f4bd55'], a: .8};
+    if (true) return {bg: '#15171b', decay: .972, inks: ['#cfd6e4', '#6b9dff', '#55e0b4', '#ff7898', '#f4bd55'], a: .8};
     if (dusk) return {bg: '#f4ece4', decay: .972, inks: ['#1f8a6c', '#d0702a', '#3b57c4', '#c23b66', '#8a7440'], a: .32};
     return {bg: '#f6f6f3', decay: .972, inks: ['#1f8a6c', '#d08a1a', '#3b5fd0', '#c4416b', '#8a7a44'], a: .30};
   }
