@@ -20,7 +20,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .shell{display:grid;grid-template-columns:232px 1fr;gap:16px;min-height:calc(100vh - 76px)}
 .side{position:sticky;top:38px;height:calc(100vh - 76px);border-radius:26px;padding:18px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
-.logo{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#f4ff9a,var(--accent) 45%,#6f8f1c);box-shadow:0 0 18px -2px rgba(215,242,90,.55)}
+.logo{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,.25) 45%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 18px -4px rgba(255,255,255,.35)}
 h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
 .side .lbl{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:14px 10px 4px}
 .side a.nav,.areas button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 12px;border-radius:14px;color:var(--ink);text-decoration:none;
@@ -28,9 +28,9 @@ background:transparent;border:1px solid transparent;font-size:13.5px;transition:
 .side a.nav:hover,.areas button:hover{background:var(--chip);border-color:var(--line)}
 .side a.nav.on,.areas button.on{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border-color:rgba(255,255,255,.14);box-shadow:var(--hi)}
 .side a.nav i{font-style:normal;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:var(--chip);font-size:13px;flex:none}
-.side a.nav.on i,.side a.nav:hover i{background:var(--accent);color:#111;box-shadow:0 0 14px -2px rgba(215,242,90,.6)}
+.side a.nav.on i,.side a.nav:hover i{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .areas{display:flex;flex-direction:column;gap:2px}
-.areas button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}.areas button.on::before{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.areas button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}.areas button.on::before{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7)}
 .side .foot{margin-top:auto;font-size:11px;color:var(--mute);padding:10px}
 .content{min-width:0;display:flex;flex-direction:column;gap:18px}
 .topbar{border-radius:22px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;position:relative;z-index:5}
@@ -46,7 +46,7 @@ main{display:grid;gap:18px;grid-template-columns:repeat(12,1fr)}
 .kpi{transition:transform .25s ease,box-shadow .25s}.kpi:hover{transform:translateY(-3px)}
 .kpi .n{font-size:34px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .kpi .l{color:var(--mute);font-size:12px}
-.kpi:first-child{background:linear-gradient(135deg,rgba(215,242,90,.30),rgba(255,255,255,.05) 60%)}.kpi:first-child .n{color:var(--accent)}
+
 .w4{grid-column:span 4}.w6{grid-column:span 6}.w8{grid-column:span 8}.w12{grid-column:1/-1}
 @media (max-width:1200px){.w4,.w6,.w8{grid-column:1/-1}}
 @media (max-width:820px){.frame{margin:8px;padding:8px;border-radius:26px}.shell{grid-template-columns:1fr;gap:12px}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-radius:20px}
@@ -60,17 +60,17 @@ button:hover{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,25
 form.add button:not([type=button]),#mach-refresh{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);color:var(--ink);font-weight:600;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px -10px rgba(0,0,0,.8)}
 form.add button:not([type=button]):hover,#mach-refresh:hover{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1))}
 button.x{border:0;background:none;box-shadow:none;color:var(--mute);padding:0 4px}button.x:hover{color:var(--bad);background:none}
-input[type=checkbox]{margin-top:3px;accent-color:var(--accent);width:16px;height:16px}
+input[type=checkbox]{margin-top:3px;accent-color:#cfd4da;width:16px;height:16px}
 form.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 input,select,textarea{font:inherit;color:var(--ink)}
 form.add input,form.add select,#q{padding:8px 13px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(0,0,0,.22);box-shadow:inset 0 1px 3px rgba(0,0,0,.4);min-width:0;outline:none}
-form.add input:focus,form.add select:focus{border-color:rgba(215,242,90,.5);box-shadow:0 0 0 3px rgba(215,242,90,.12)}
+form.add input:focus,form.add select:focus{border-color:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(255,255,255,.08)}
 form.add input.grow{flex:1 1 160px}select option{background:#1b1e23}
 table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mute);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px 8px 0;border-bottom:1px solid var(--line)}
 td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}tbody tr{transition:background .15s}tbody tr:hover{background:rgba(255,255,255,.03)}
 .scroll{max-height:520px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
 .chip,.ci{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--mute)}.ci.success{color:var(--ok)}.ci.failure{color:var(--bad)}
-.st-active{color:var(--accent)}.st-waiting{color:var(--warn)}.st-paused,.st-done{color:var(--mute)}
+.st-active{color:var(--ok)}.st-waiting{color:var(--warn)}.st-paused,.st-done{color:var(--mute)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute)}.dot.up{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.partial{background:var(--warn);box-shadow:0 0 10px var(--warn)}.dot.down{background:var(--bad);box-shadow:0 0 10px var(--bad)}
 .machines{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .mach{border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:14px 16px;background:rgba(255,255,255,.05);box-shadow:var(--hi)}.mach h3{margin:0 0 2px;font-size:14px;display:flex;align-items:center;gap:8px}
